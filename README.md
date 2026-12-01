@@ -99,7 +99,7 @@ proxy_router { action: "start", subscriptionUrl: "https://你的订阅链接" }
 | `status` | 内核状态、当前选中节点、健康节点数、路由记忆条数 |
 | `start` / `stop` | 启停本地内核 |
 | `test` | 逐节点实测健康度，按延迟排序返回 |
-| `fetch` | 按「直连优先 → 代理兜底」取回一个 URL（`force: true` 忽略记忆重新试） |
+| `fetch` | 按「直连优先 → 代理兜底」探测一个 URL 的连通性，返回状态码 / 耗时 / 字节数（**不返回正文**，正文用 `web_fetch`；`force: true` 忽略记忆重新试） |
 | `routes` / `forget` | 查看 / 清空按主机的路由记忆 |
 
 ## 测试

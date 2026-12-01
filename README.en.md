@@ -80,7 +80,7 @@ Edit the `proxy-router` entry's `config` in your profile's `cordis.patch.yml`:
 
 ## The `proxy_router` tool
 
-Actions: `status`, `start`, `stop`, `test`, `fetch` (direct-first with `force` to ignore memory), `routes`, `forget`.
+Actions: `status`, `start`, `stop`, `test`, `fetch` (connectivity probe returning status / latency / byte count, **no response body** — use `web_fetch` for content; `force` ignores memory), `routes`, `forget`.
 
 ## Test
 

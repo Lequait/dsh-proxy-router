@@ -87,7 +87,7 @@ export function apply(ctx, config) {
     type: 'object',
     additionalProperties: false,
     properties: {
-      action: { type: 'string', description: 'status=状态 | start=启动内核 | stop=停止 | test=实测节点健康 | fetch=按直连优先取回一个 URL | routes=查看路由记忆 | forget=清空路由记忆' },
+      action: { type: 'string', description: 'status=状态 | start=启动内核 | stop=停止 | test=实测节点健康 | fetch=探测一个 URL 的连通性（返回状态码/耗时/字节数，不返回正文） | routes=查看路由记忆 | forget=清空路由记忆' },
       url: { type: 'string', description: 'action=fetch 时取回的 URL' },
       subscriptionUrl: { type: 'string', description: '订阅链接；只在第一次需要给，插件会记住（也可写进插件配置 subscriptionUrl）' },
       force: { type: 'boolean', description: 'action=fetch 时忽略已学到的路由，强制重新直连优先' },
@@ -97,7 +97,7 @@ export function apply(ctx, config) {
 
   ctx.tools.register({
     name: 'proxy_router',
-    description: '通过本地代理订阅取回网络资源：直连优先，直连失败自动改走代理并记住该主机。action=status 查看状态，start/stop 管理本地内核，test 实测节点健康，fetch 取回 URL，routes 查看/忘记路由记忆。',
+    description: '通过本地代理订阅探测网络可达性：直连优先，直连失败自动改走代理并记住该主机。action=status 查看状态，start/stop 管理本地内核，test 实测节点健康，fetch 探测 URL 连通性（只返回状态码/耗时/字节数，正文请用 web_fetch），routes 查看/忘记路由记忆。',
     parameters: PARAMS,
     output: {
       schema: {
@@ -137,10 +137,9 @@ export function apply(ctx, config) {
           return { ok: true, action: action, detail: '路由记忆（' + Object.keys(smart.state()).length + ' 台主机）', data: JSON.stringify(smart.state(), null, 1) };
         }
         if (action === 'forget') {
-          const n = Object.keys(smart.state()).length;
-          const file = stateFile;
-          try { const fsm = await import('node:fs/promises'); await fsm.rm(file, { force: true }); } catch (e) {}
-          return { ok: true, action: action, detail: '已清空 ' + n + ' 条路由记忆（重启插件后生效）' };
+          // 必须连内存一起清：只删 routes.json 的话，下一次成功取回会把旧记忆整份写回磁盘。
+          const n = smart.clear();
+          return { ok: true, action: action, detail: '已清空 ' + n + ' 条路由记忆（内存与磁盘均已清空，立即生效）' };
         }
         if (action === 'fetch') {
           if (!args.url) return { ok: false, action: action, detail: 'action=fetch 需要 url 参数' };
@@ -153,7 +152,7 @@ export function apply(ctx, config) {
         }
         if (action === 'status') {
           const data = await statusPayload();
-          return { ok: true, action: action, detail: '内核' + (router ? '运行中' : '未启动') + '，订阅' + (cfg.subscriptionUrl ? '已配置' : '未配置') + '，路由记忆 ' + Object.keys(smart.state()).length + ' 条', data: JSON.stringify(data, null, 1) };
+          return { ok: true, action: action, detail: '内核' + (router ? '运行中' : '未启动') + '，订阅' + (resolveSubscription() ? '已配置' : '未配置') + '，路由记忆 ' + Object.keys(smart.state()).length + ' 条', data: JSON.stringify(data, null, 1) };
         }
         return { ok: false, action: action, detail: '未知 action：' + action };
       } catch (e) {
